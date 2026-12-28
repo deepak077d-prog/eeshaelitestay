@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://eeshaelitestay.pages.dev/sitemap.xml

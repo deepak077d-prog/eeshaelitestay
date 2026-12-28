@@ -1,0 +1,6 @@
+{
+  "name": "Eesha Elite Stay",
+  "description": "Official website for Eesha Elite Stay in Sholinganallur, Chennai. 33 air-conditioned rooms opposite Mohammed Sadak College with direct WhatsApp booking and call support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
