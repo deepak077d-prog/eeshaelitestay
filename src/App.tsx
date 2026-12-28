@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { AdminPanel } from './components/AdminPanel';
 import { AmenitiesPoliciesSection } from './components/AmenitiesPoliciesSection';
 import { BookingSection } from './components/BookingSection';
 import { ConciergeWidget } from './components/ConciergeWidget';
@@ -18,12 +19,30 @@ import type { RoomId } from './data/hotelData';
 export default function App() {
   const [selectedRoomId, setSelectedRoomId] = useState<RoomId>('standard');
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
 
   useEffect(() => {
     const handleQuotaExceeded = () => setMapsQuotaExceeded(true);
     window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
-    return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+
+    const checkAdminHash = () => {
+      if (window.location.hash === '#admin') {
+        setShowAdmin(true);
+      }
+    };
+    checkAdminHash();
+    window.addEventListener('hashchange', checkAdminHash);
+
+    return () => {
+      window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+      window.removeEventListener('hashchange', checkAdminHash);
+    };
   }, []);
+
+  const handleCloseAdmin = () => {
+    setShowAdmin(false);
+    window.history.replaceState(null, '', window.location.pathname);
+  };
 
   const handleSelectRoom = (roomId: RoomId) => {
     setSelectedRoomId(roomId);
@@ -68,6 +87,7 @@ export default function App() {
       <Footer />
       <MobileStickyBar />
       <ConciergeWidget />
+      {showAdmin && <AdminPanel onClose={handleCloseAdmin} />}
     </div>
   );
 }

@@ -26,6 +26,33 @@ export async function adminLogin(username: string, password: string) {
     credentials: 'include',
     body: JSON.stringify({ username, password }),
   });
-  if (!response.ok) throw new Error('Login failed');
+  if (!response.ok) throw new Error('Invalid username or password');
+  return response.json();
+}
+
+export async function adminLogout() {
+  const response = await fetch(`${API_BASE}/api/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  return response.json();
+}
+
+export async function fetchAdminDashboard() {
+  const response = await fetch(`${API_BASE}/api/admin/dashboard`, {
+    credentials: 'include',
+  });
+  if (!response.ok) throw new Error('Unauthorized');
+  return response.json();
+}
+
+export async function updateRoomAvailability(id: number, available: boolean) {
+  const response = await fetch(`${API_BASE}/api/admin/rooms`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ id, available }),
+  });
+  if (!response.ok) throw new Error('Failed to update room status');
   return response.json();
 }

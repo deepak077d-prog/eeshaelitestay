@@ -14,7 +14,6 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || 'change_this_secret_in_env';
 
-// Trust Render / NGINX reverse proxy for accurate IP rate limiting
 app.set('trust proxy', 1);
 
 app.use(helmet());
@@ -50,6 +49,12 @@ const strictLimiter = rateLimit({
 app.use('/api/', generalLimiter);
 
 const cache = new NodeCache({ stdTTL: 300 });
+
+// Live room status state
+let roomList = [
+  { id: 1, name: 'Standard AC Room', location: 'Sholinganallur, Chennai', available: true },
+  { id: 2, name: 'Deluxe AC Room', location: 'Sholinganallur, Chennai', available: true },
+];
 
 const HOTEL_CONTEXT = `You are the polite, helpful front-desk concierge for Eesha Elite Stay in Sholinganallur, Chennai.
 Facts about Eesha Elite Stay:
@@ -118,12 +123,8 @@ app.get('/api/rooms', (req, res) => {
   const cached = cache.get('rooms_list');
   if (cached) return res.json({ source: 'cache', rooms: cached });
 
-  const rooms = [
-    { id: 1, name: 'Standard AC Room', location: 'Sholinganallur, Chennai', available: true },
-    { id: 2, name: 'Deluxe AC Room', location: 'Sholinganallur, Chennai', available: true },
-  ];
-  cache.set('rooms_list', rooms);
-  res.json({ source: 'live', rooms });
+  cache.set('rooms_list', roomList);
+  res.json({ source: 'live', rooms: roomList });
 });
 
 app.post('/api/chat', async (req, res) => {
@@ -135,7 +136,8 @@ app.post('/api/chat', async (req, res) => {
 
 app.post('/api/auth/login', strictLimiter, (req, res) => {
   const { username, password } = req.body;
-  if (username === 'admin' && password === process.env.ADMIN_PASSWORD) {
+  const adminPass = process.env.ADMIN_PASSWORD || 'EeshaAdmin@2026';
+  if (username === 'admin' && password === adminPass) {
     const token = jwt.sign({ username, role: 'admin' }, JWT_SECRET, { expiresIn: '2h' });
     res.cookie('auth_token', token, {
       httpOnly: true,
@@ -148,8 +150,24 @@ app.post('/api/auth/login', strictLimiter, (req, res) => {
   return res.status(401).json({ error: 'Invalid credentials' });
 });
 
+app.post('/api/auth/logout', (req, res) => {
+  res.clearCookie('auth_token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+  });
+  res.json({ message: 'Logged out' });
+});
+
 app.get('/api/admin/dashboard', requireAuth, (req, res) => {
-  res.json({ message: `Welcome back, ${req.user.username}` });
+  res.json({ message: `Welcome back, ${req.user.username}`, rooms: roomList });
+});
+
+app.post('/api/admin/rooms', requireAuth, (req, res) => {
+  const { id, available } = req.body;
+  roomList = roomList.map((room) => (room.id === id ? { ...room, available: Boolean(available) } : room));
+  cache.del('rooms_list');
+  res.json({ message: 'Room status updated', rooms: roomList });
 });
 
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
