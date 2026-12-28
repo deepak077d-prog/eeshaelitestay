@@ -18,7 +18,7 @@ app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'https://eeshaelitestay.pages.dev,http://localhost:5173')
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'https://pages.dev,http://localhost:5173')
   .split(',')
   .map((o) => o.trim());
 
@@ -48,10 +48,20 @@ app.use('/api/', generalLimiter);
 
 const cache = new NodeCache({ stdTTL: 300 });
 
+const HOTEL_CONTEXT = `You are the polite, helpful front-desk concierge for Eesha Elite Stay in Sholinganallur, Chennai.
+Facts about Eesha Elite Stay:
+- Address: Plot No. 49, Bharathi Nagar, 475/45, Sholinganallur, Chennai, Tamil Nadu 600119 (opposite Mohammed Sadak College, along the OMR IT corridor).
+- Phone & WhatsApp: +91 95003 30712
+- Rooms: 33 air-conditioned rooms (tariff ₹1,300 to ₹2,500).
+- Check-in: 12:00 PM | Check-out: 11:00 AM.
+- Amenities: Free Wi-Fi, Air Conditioning, Free Parking, Lift Access, Power Backup, 24-Hour Front Desk, Room Service, Private Bathroom, Flat-Screen TV, Work Desk, Free Toiletries.
+- Pets: Not allowed.
+Keep answers concise (2-3 short sentences), warm, and encourage calling or WhatsApping +91 95003 30712 to confirm booking.`;
+
 async function callExternalService(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_secret_key_here') {
-    return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Contact us directly for room bookings.';
+    return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Call or WhatsApp +91 95003 30712 for room bookings.';
   }
 
   const response = await fetch(
@@ -59,22 +69,35 @@ async function callExternalService(prompt) {
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [{ text: `${HOTEL_CONTEXT}\n\nGuest question: ${prompt}` }],
+          },
+        ],
+      }),
     }
   );
 
-  if (!response.ok) throw new Error(`External API error: ${response.status}`);
+  if (!response.ok) {
+    const errText = await response.text();
+    console.error('Gemini API Error:', response.status, errText);
+    throw new Error(`External API error: ${response.status}`);
+  }
+
   const data = await response.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Thank you for contacting Eesha Elite Stay.';
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Please call or WhatsApp +91 95003 30712 for assistance.';
 }
 
 const breaker = new CircuitBreaker(callExternalService, {
-  timeout: 8000,
+  timeout: 15000,
   errorThresholdPercentage: 50,
-  resetTimeout: 30000,
+  resetTimeout: 15000,
 });
 
-breaker.fallback(() => 'Our instant assistant is temporarily busy. Please contact Eesha Elite Stay directly.');
+breaker.fallback(
+  () => 'Our instant assistant is temporarily busy. Please call or WhatsApp +91 95003 30712 for immediate assistance.'
+);
 
 function requireAuth(req, res, next) {
   const token = req.cookies?.auth_token;
@@ -94,8 +117,8 @@ app.get('/api/rooms', (req, res) => {
   if (cached) return res.json({ source: 'cache', rooms: cached });
 
   const rooms = [
-    { id: 1, name: 'Deluxe AC Room', location: 'Sholinganallur, Chennai', available: true },
-    { id: 2, name: 'Executive Suite', location: 'Sholinganallur, Chennai', available: true },
+    { id: 1, name: 'Standard AC Room', location: 'Sholinganallur, Chennai', available: true },
+    { id: 2, name: 'Deluxe AC Room', location: 'Sholinganallur, Chennai', available: true },
   ];
   cache.set('rooms_list', rooms);
   res.json({ source: 'live', rooms });
