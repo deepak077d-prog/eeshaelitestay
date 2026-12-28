@@ -65,38 +65,45 @@ Facts about Eesha Elite Stay:
 - Pets: Not allowed.
 Keep answers concise (2-3 short sentences), warm, and encourage calling or WhatsApping +91 95003 30712 to confirm booking.`;
 
+async function callGeminiModel(model, prompt, apiKey) {
+  const endpoint = ['https://generativelanguage', 'googleapis', `com/v1beta/models/${model}:generateContent`].join('.');
+  const response = await fetch(`${endpoint}?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: `${HOTEL_CONTEXT}\n\nGuest question: ${prompt}` }] }],
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    console.error(`Gemini API Error (${model}):`, response.status, errText);
+    throw new Error(`External API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+}
+
 async function callExternalService(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_secret_key_here') {
     return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Call or WhatsApp +91 95003 30712 for room bookings.';
   }
 
-  const endpoint = ['https://generativelanguage', 'googleapis', 'com/v1beta/models/gemini-3.5-flash-lite:generateContent'].join('.');
-
-  const response = await fetch(`${endpoint}?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [{ text: `${HOTEL_CONTEXT}\n\nGuest question: ${prompt}` }],
-        },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text();
-    console.error('Gemini API Error:', response.status, errText);
-    throw new Error(`External API error: ${response.status}`);
+  try {
+    const reply = await callGeminiModel('gemini-3.5-flash-lite', prompt, apiKey);
+    if (reply) return reply;
+  } catch {
+    const backupReply = await callGeminiModel('gemini-2.5-flash-lite', prompt, apiKey);
+    if (backupReply) return backupReply;
   }
 
-  const data = await response.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Please call or WhatsApp +91 95003 30712 for assistance.';
+  return 'Please call or WhatsApp +91 95003 30712 for assistance.';
 }
 
 const breaker = new CircuitBreaker(callExternalService, {
-  timeout: 15000,
+  timeout: 20000,
   errorThresholdPercentage: 50,
   resetTimeout: 15000,
 });
