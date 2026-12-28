@@ -1,5 +1,10 @@
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
+function authHeaders(): Record<string, string> {
+  const token = sessionStorage.getItem('eesha_admin_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export async function fetchRooms() {
   const response = await fetch(`${API_BASE}/api/rooms`, {
     credentials: 'include',
@@ -26,11 +31,16 @@ export async function adminLogin(username: string, password: string) {
     credentials: 'include',
     body: JSON.stringify({ username, password }),
   });
-  if (!response.ok) throw new Error('Invalid username or password');
-  return response.json();
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Invalid username or password');
+  if (data.token) {
+    sessionStorage.setItem('eesha_admin_token', data.token);
+  }
+  return data;
 }
 
 export async function adminLogout() {
+  sessionStorage.removeItem('eesha_admin_token');
   const response = await fetch(`${API_BASE}/api/auth/logout`, {
     method: 'POST',
     credentials: 'include',
@@ -40,6 +50,7 @@ export async function adminLogout() {
 
 export async function fetchAdminDashboard() {
   const response = await fetch(`${API_BASE}/api/admin/dashboard`, {
+    headers: authHeaders(),
     credentials: 'include',
   });
   if (!response.ok) throw new Error('Unauthorized');
@@ -49,7 +60,7 @@ export async function fetchAdminDashboard() {
 export async function updateRoomAvailability(id: number, available: boolean) {
   const response = await fetch(`${API_BASE}/api/admin/rooms`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     credentials: 'include',
     body: JSON.stringify({ id, available }),
   });

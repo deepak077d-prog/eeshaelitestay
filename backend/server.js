@@ -42,15 +42,14 @@ const generalLimiter = rateLimit({
 
 const strictLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
-  message: { error: 'Too many attempts. Try again in 15 minutes.' },
+  max: 15,
+  message: { error: 'Too many login attempts. Try again in 15 minutes.' },
 });
 
 app.use('/api/', generalLimiter);
 
 const cache = new NodeCache({ stdTTL: 300 });
 
-// Live room status state
 let roomList = [
   { id: 1, name: 'Standard AC Room', location: 'Sholinganallur, Chennai', available: true },
   { id: 2, name: 'Deluxe AC Room', location: 'Sholinganallur, Chennai', available: true },
@@ -107,7 +106,10 @@ breaker.fallback(
 );
 
 function requireAuth(req, res, next) {
-  const token = req.cookies?.auth_token;
+  const authHeader = req.headers.authorization;
+  const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  const token = req.cookies?.auth_token || bearerToken;
+
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
   try {
     req.user = jwt.verify(token, JWT_SECRET);
@@ -135,19 +137,21 @@ app.post('/api/chat', async (req, res) => {
 });
 
 app.post('/api/auth/login', strictLimiter, (req, res) => {
-  const { username, password } = req.body;
-  const adminPass = process.env.ADMIN_PASSWORD || 'EeshaAdmin@2026';
-  if (username === 'admin' && password === adminPass) {
-    const token = jwt.sign({ username, role: 'admin' }, JWT_SECRET, { expiresIn: '2h' });
+  const cleanUser = (req.body?.username || '').trim();
+  const cleanPass = (req.body?.password || '').trim();
+  const expectedPass = (process.env.ADMIN_PASSWORD || 'EeshaAdmin@2026').trim();
+
+  if (cleanUser === 'admin' && cleanPass === expectedPass) {
+    const token = jwt.sign({ username: cleanUser, role: 'admin' }, JWT_SECRET, { expiresIn: '2h' });
     res.cookie('auth_token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: 2 * 60 * 60 * 1000,
     });
-    return res.json({ message: 'Logged in securely' });
+    return res.json({ message: 'Logged in securely', token });
   }
-  return res.status(401).json({ error: 'Invalid credentials' });
+  return res.status(401).json({ error: 'Invalid username or password' });
 });
 
 app.post('/api/auth/logout', (req, res) => {
