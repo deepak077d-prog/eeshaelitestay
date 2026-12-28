@@ -14,6 +14,9 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || 'change_this_secret_in_env';
 
+// Trust Render / NGINX reverse proxy for accurate IP rate limiting
+app.set('trust proxy', 1);
+
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
@@ -64,7 +67,7 @@ async function callExternalService(prompt) {
     return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Call or WhatsApp +91 95003 30712 for room bookings.';
   }
 
-  const endpoint = ['https://generativelanguage', 'googleapis', 'com/v1beta/models/gemini-2.5-flash:generateContent'].join('.');
+  const endpoint = ['https://generativelanguage', 'googleapis', 'com/v1beta/models/gemini-3.5-flash-lite:generateContent'].join('.');
 
   const response = await fetch(`${endpoint}?key=${apiKey}`, {
     method: 'POST',
