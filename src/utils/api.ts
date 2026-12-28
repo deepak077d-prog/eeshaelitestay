@@ -13,12 +13,15 @@ export async function fetchRooms() {
   return response.json();
 }
 
-export async function sendChatMessage(message: string) {
+export async function sendChatMessage(
+  message: string,
+  history: { role: 'user' | 'bot'; text: string }[] = []
+) {
   const response = await fetch(`${API_BASE}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, history }),
   });
   if (!response.ok) throw new Error('Failed to send message');
   return response.json();

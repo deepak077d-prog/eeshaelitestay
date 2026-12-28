@@ -16,8 +16,15 @@ export function ConciergeWidget() {
   useEffect(() => {
     fetchRooms()
       .then((data) => {
-        const count = data?.rooms?.length || 0;
-        setLiveStatus(count > 0 ? 'AC Rooms Available Today' : 'Direct Booking Open');
+        const rooms = data?.rooms || [];
+        const availableRooms = rooms.filter((r: any) => r.available);
+        if (rooms.length === 0) {
+          setLiveStatus('Direct Booking Open');
+        } else if (availableRooms.length === 0) {
+          setLiveStatus('Limited Availability — Call Desk');
+        } else {
+          setLiveStatus('AC Rooms Available Today');
+        }
       })
       .catch(() => {
         setLiveStatus('Direct Booking Open');
@@ -29,12 +36,13 @@ export function ConciergeWidget() {
     const trimmed = message.trim();
     if (!trimmed || loading) return;
 
+    const currentHistory = [...messages];
     setMessages((prev) => [...prev, { role: 'user', text: trimmed }]);
     setMessage('');
     setLoading(true);
 
     try {
-      const data = await sendChatMessage(trimmed);
+      const data = await sendChatMessage(trimmed, currentHistory);
       setMessages((prev) => [...prev, { role: 'bot', text: data.reply }]);
     } catch {
       setMessages((prev) => [
