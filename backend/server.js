@@ -64,20 +64,19 @@ async function callExternalService(prompt) {
     return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Call or WhatsApp +91 95003 30712 for room bookings.';
   }
 
-  const response = await fetch(
-    `https://googleapis.com{apiKey}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: `${HOTEL_CONTEXT}\n\nGuest question: ${prompt}` }],
-          },
-        ],
-      }),
-    }
-  );
+  const endpoint = ['https://generativelanguage', 'googleapis', 'com/v1beta/models/gemini-2.5-flash:generateContent'].join('.');
+
+  const response = await fetch(`${endpoint}?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [{ text: `${HOTEL_CONTEXT}\n\nGuest question: ${prompt}` }],
+        },
+      ],
+    }),
+  });
 
   if (!response.ok) {
     const errText = await response.text();
