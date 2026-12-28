@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { AmenitiesPoliciesSection } from './components/AmenitiesPoliciesSection';
 import { BookingSection } from './components/BookingSection';
+import { ConciergeWidget } from './components/ConciergeWidget';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -39,7 +40,7 @@ export default function App() {
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
-              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              href="https://google.com"
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-amber-950 underline hover:text-amber-800"
@@ -66,6 +67,7 @@ export default function App() {
       </main>
       <Footer />
       <MobileStickyBar />
+      <ConciergeWidget />
     </div>
   );
 }
