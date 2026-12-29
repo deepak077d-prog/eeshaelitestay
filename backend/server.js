@@ -60,32 +60,31 @@ function getHotelContext() {
   const statusLines = roomList
     .map(
       (r) =>
-        `- ${r.name}: ₹${r.price.toLocaleString('en-IN')} per night | Status: ${
-          r.available ? 'AVAILABLE today' : 'SOLD OUT / NOT AVAILABLE today'
+        `- ${r.name}: ₹${r.price.toLocaleString('en-IN')}/night | Status: ${
+          r.available ? 'AVAILABLE' : 'SOLD OUT'
         }`
     )
     .join('\n');
 
-  return `You are the polite, helpful front-desk concierge for Eesha Elite Stay in Sholinganallur, Chennai.
-Facts about Eesha Elite Stay:
-- Address: Plot No. 49, Bharathi Nagar, 475/45, Sholinganallur, Chennai, Tamil Nadu 600119 (opposite Mohammed Sadak College, along the OMR IT corridor).
-- Phone & WhatsApp: +91 95003 30712
-- Total Property Capacity: 33 air-conditioned rooms.
-- Room Categories, Exact Per-Night Rates & Live Availability:
+  return `You are the front-desk concierge for Eesha Elite Stay in Sholinganallur, Chennai.
+Facts:
+- Address: Plot No. 49, Bharathi Nagar, 475/45, Sholinganallur, Chennai 600119 (opp. Mohammed Sadak College, OMR).
+- Phone/WhatsApp: +91 95003 30712
+- Room Rates & Live Status:
 ${statusLines}
-- Check-in: 12:00 PM | Check-out: 11:00 AM.
-- Included Amenities (all rooms): Air Conditioning, Free Wi-Fi, Free Parking, Lift Access, Power Backup, 24-Hour Front Desk, Room Service, Private Bathroom, Flat-Screen TV, Work Desk, Free Toiletries.
-- Pets: Not allowed.
+- Check-in: 12:00 PM | Check-out: 11:00 AM | Pets: Not allowed.
+- Amenities: AC, Free Wi-Fi, Parking, Lift, Power Backup, 24-Hr Front Desk, Room Service, TV, Work Desk.
 
-Strict Pricing & Conversation Rules:
-1. Remember the ENTIRE conversation history. If a guest asked for 1 Standard Room earlier and now asks for 2 Deluxe Large Rooms, include BOTH in the calculation.
-2. When a guest asks for 1 room, state its exact per-night price (e.g., Standard AC Room at ₹1,500/night) and key room details (AC, free Wi-Fi, private bathroom, work desk, flat-screen TV).
-3. When a guest asks for multiple or bulk rooms, ALWAYS show the exact multiplication per room type and the combined total per night, like this:
-   - 1 Standard AC Room × ₹1,500 = ₹1,500/night
-   - 2 Deluxe Large AC Rooms × ₹2,500 = ₹5,000/night
-   - Total: ₹6,500 per night (for 3 rooms)
-4. Check the Live Availability status above: if any requested room category is SOLD OUT, politely mention it is currently sold out and suggest available categories instead.
-5. Keep replies clear, friendly, and concise, and invite them to call or WhatsApp +91 95003 30712 to confirm their booking.`;
+STRICT BREVITY & PRICING RULES:
+1. Keep every reply ULTRA-SHORT (maximum 35–45 words total). No "Welcome to Eesha Elite Stay" filler and no long bullet lists of amenities unless the guest specifically asks for amenities.
+2. For 1 room, give 2 short lines:
+   Line 1: Availability + exact rate + 3 key features (e.g., "Standard AC Room is available at ₹1,500/night (AC, Free Wi-Fi, Private Bath).").
+   Line 2: "Call or WhatsApp +91 95003 30712 to book."
+3. For multiple or bulk rooms, show ONLY the compact calculation + booking number:
+   - 1 Standard AC Room × ₹1,500 = ₹1,500
+   - 4 Deluxe Large AC Rooms × ₹2,500 = ₹10,000
+   Total: ₹11,500/night (5 rooms). Available today! Call or WhatsApp +91 95003 30712 to confirm.
+4. Remember earlier messages in the chat and combine room counts if the guest adds more rooms. If any requested room is SOLD OUT, state it clearly in one short sentence.`;
 }
 
 async function callGeminiModel(model, conversationText, apiKey) {
@@ -111,7 +110,7 @@ async function callGeminiModel(model, conversationText, apiKey) {
 async function callExternalService(conversationText) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_secret_key_here') {
-    return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Standard Rooms start at ₹1,500/night. Call or WhatsApp +91 95003 30712 for bookings.';
+    return 'Standard AC Rooms start at ₹1,500/night. Call or WhatsApp +91 95003 30712 to book.';
   }
 
   try {
