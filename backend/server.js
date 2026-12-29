@@ -51,27 +51,50 @@ app.use('/api/', generalLimiter);
 const cache = new NodeCache({ stdTTL: 300 });
 
 let roomList = [
-  { id: 1, name: 'Standard AC Room', location: 'Sholinganallur, Chennai', available: true },
-  { id: 2, name: 'Deluxe AC Room', location: 'Sholinganallur, Chennai', available: true },
+  { id: 1, name: 'Standard AC Room', price: 1500, location: 'Sholinganallur, Chennai', available: true },
+  { id: 2, name: 'Double Medium Size AC Room', price: 1800, location: 'Sholinganallur, Chennai', available: true },
+  { id: 3, name: 'Deluxe Large AC Room', price: 2500, location: 'Sholinganallur, Chennai', available: true },
 ];
 
-const HOTEL_CONTEXT = `You are the polite, helpful front-desk concierge for Eesha Elite Stay in Sholinganallur, Chennai.
+function getHotelContext() {
+  const statusLines = roomList
+    .map(
+      (r) =>
+        `- ${r.name}: ₹${r.price.toLocaleString('en-IN')} per night | Status: ${
+          r.available ? 'AVAILABLE today' : 'SOLD OUT / NOT AVAILABLE today'
+        }`
+    )
+    .join('\n');
+
+  return `You are the polite, helpful front-desk concierge for Eesha Elite Stay in Sholinganallur, Chennai.
 Facts about Eesha Elite Stay:
 - Address: Plot No. 49, Bharathi Nagar, 475/45, Sholinganallur, Chennai, Tamil Nadu 600119 (opposite Mohammed Sadak College, along the OMR IT corridor).
 - Phone & WhatsApp: +91 95003 30712
-- Rooms: 33 air-conditioned rooms (tariff ₹1,300 to ₹2,500).
+- Total Property Capacity: 33 air-conditioned rooms.
+- Room Categories, Exact Per-Night Rates & Live Availability:
+${statusLines}
 - Check-in: 12:00 PM | Check-out: 11:00 AM.
-- Amenities: Free Wi-Fi, Air Conditioning, Free Parking, Lift Access, Power Backup, 24-Hour Front Desk, Room Service, Private Bathroom, Flat-Screen TV, Work Desk, Free Toiletries.
+- Included Amenities (all rooms): Air Conditioning, Free Wi-Fi, Free Parking, Lift Access, Power Backup, 24-Hour Front Desk, Room Service, Private Bathroom, Flat-Screen TV, Work Desk, Free Toiletries.
 - Pets: Not allowed.
-Keep answers concise (2-3 short sentences), warm, and encourage calling or WhatsApping +91 95003 30712 to confirm booking.`;
 
-async function callGeminiModel(model, prompt, apiKey) {
+Strict Pricing & Conversation Rules:
+1. Remember the ENTIRE conversation history. If a guest asked for 1 Standard Room earlier and now asks for 2 Deluxe Large Rooms, include BOTH in the calculation.
+2. When a guest asks for 1 room, state its exact per-night price (e.g., Standard AC Room at ₹1,500/night) and key room details (AC, free Wi-Fi, private bathroom, work desk, flat-screen TV).
+3. When a guest asks for multiple or bulk rooms, ALWAYS show the exact multiplication per room type and the combined total per night, like this:
+   - 1 Standard AC Room × ₹1,500 = ₹1,500/night
+   - 2 Deluxe Large AC Rooms × ₹2,500 = ₹5,000/night
+   - Total: ₹6,500 per night (for 3 rooms)
+4. Check the Live Availability status above: if any requested room category is SOLD OUT, politely mention it is currently sold out and suggest available categories instead.
+5. Keep replies clear, friendly, and concise, and invite them to call or WhatsApp +91 95003 30712 to confirm their booking.`;
+}
+
+async function callGeminiModel(model, conversationText, apiKey) {
   const endpoint = ['https://generativelanguage', 'googleapis', `com/v1beta/models/${model}:generateContent`].join('.');
   const response = await fetch(`${endpoint}?key=${apiKey}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: `${HOTEL_CONTEXT}\n\nGuest question: ${prompt}` }] }],
+      contents: [{ parts: [{ text: `${getHotelContext()}\n\nConversation:\n${conversationText}\nConcierge:` }] }],
     }),
   });
 
@@ -85,17 +108,17 @@ async function callGeminiModel(model, prompt, apiKey) {
   return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
 }
 
-async function callExternalService(prompt) {
+async function callExternalService(conversationText) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_secret_key_here') {
-    return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Call or WhatsApp +91 95003 30712 for room bookings.';
+    return 'Welcome to Eesha Elite Stay in Sholinganallur, Chennai! Standard Rooms start at ₹1,500/night. Call or WhatsApp +91 95003 30712 for bookings.';
   }
 
   try {
-    const reply = await callGeminiModel('gemini-3.5-flash-lite', prompt, apiKey);
+    const reply = await callGeminiModel('gemini-3.5-flash-lite', conversationText, apiKey);
     if (reply) return reply;
   } catch {
-    const backupReply = await callGeminiModel('gemini-2.5-flash-lite', prompt, apiKey);
+    const backupReply = await callGeminiModel('gemini-2.5-flash-lite', conversationText, apiKey);
     if (backupReply) return backupReply;
   }
 
@@ -137,9 +160,21 @@ app.get('/api/rooms', (req, res) => {
 });
 
 app.post('/api/chat', async (req, res) => {
-  const { message } = req.body;
+  const { message, history } = req.body;
   if (!message || typeof message !== 'string') return res.status(400).json({ error: 'Message required' });
-  const reply = await breaker.fire(message.slice(0, 500));
+
+  const recentHistory = Array.isArray(history)
+    ? history
+        .slice(-6)
+        .map((m) => `${m.role === 'user' ? 'Guest' : 'Concierge'}: ${String(m.text || '').slice(0, 300)}`)
+        .join('\n')
+    : '';
+
+  const conversationText = recentHistory
+    ? `${recentHistory}\nGuest: ${message.slice(0, 500)}`
+    : `Guest: ${message.slice(0, 500)}`;
+
+  const reply = await breaker.fire(conversationText);
   res.json({ reply });
 });
 
