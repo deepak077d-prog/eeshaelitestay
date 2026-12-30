@@ -20,7 +20,7 @@ app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'https://pages.dev,http://localhost:5173')
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'https://eeshaelitestay.pages.dev,http://localhost:5173')
   .split(',')
   .map((o) => o.trim());
 
