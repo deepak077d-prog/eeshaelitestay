@@ -28,6 +28,11 @@ export interface PolicyItem {
   detail: string;
 }
 
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 export const HOTEL_INFO = {
   name: 'Eesha Elite Stay',
   logo: '/assets/aistudio/image_e73c3562.png',
@@ -40,7 +45,7 @@ export const HOTEL_INFO = {
   email: 'eeshaelitestay@gmail.com',
   address: 'Plot No. 49, Bharathi Nagar, 475/45, Sholinganallur, Chennai, Tamil Nadu 600119',
   shortLocation: 'Sholinganallur, Chennai',
-  landmark: 'Opposite Mohammed Sadak College',
+  landmark: 'Opposite Mohamed Sathak College',
   corridor: 'OMR IT Corridor',
   totalRooms: 33,
   checkInTime: '12:00 PM',
@@ -190,23 +195,23 @@ export const POLICIES: PolicyItem[] = [
     detail: 'Check-in from 12:00 PM · Check-out by 11:00 AM.',
   },
   {
+    label: 'ID & Couple Policy',
+    detail: 'Local Chennai IDs and unmarried couples with valid original government photo IDs are welcome.',
+  },
+  {
     label: 'Guest Capacity',
     detail: 'Maximum 2 adults and 2 kids per room.',
   },
   {
-    label: 'Pets',
-    detail: 'Pets are strictly not allowed on the property.',
-  },
-  {
-    label: 'House Rules',
-    detail: 'Parties and bachelor events are not permitted on the property.',
+    label: 'Pets & House Rules',
+    detail: 'Pets, parties, and bachelor events are not permitted on the property.',
   },
 ];
 
 export const ACCESS_POINTS = [
   {
     label: 'Landmark',
-    value: 'Opposite Mohammed Sadak College',
+    value: 'Opposite Mohamed Sathak College',
     note: 'Easy arrival right off the main road in Sholinganallur.',
   },
   {
@@ -230,3 +235,26 @@ export const ACCESS_POINTS = [
     note: 'Convenient nearby medical care for guests and families.',
   },
 ] as const;
+
+export const FAQS: FaqItem[] = [
+  {
+    question: 'Are local Chennai IDs and unmarried couples accepted?',
+    answer:
+      'Yes — both local Chennai IDs and unmarried couples (18+) are welcome. All guests must present a valid original government-issued photo ID (such as Aadhaar Card, Passport, Driving License, or Voter ID) at check-in.',
+  },
+  {
+    question: 'Is free parking available?',
+    answer:
+      'Yes — free on-site covered ground-level parking is available for staying guests.',
+  },
+  {
+    question: 'What are the check-in and check-out times?',
+    answer:
+      'Standard check-in is at 12:00 PM and check-out is at 11:00 AM. Early check-in is subject to room availability.',
+  },
+  {
+    question: 'How far is Chennai Airport (MAA)?',
+    answer:
+      'Chennai International Airport (MAA) is approximately 30–40 minutes away via the Pallavaram–Thoraipakkam Radial Road (about 12–19 km depending on route and traffic).',
+  },
+];

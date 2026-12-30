@@ -8,6 +8,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { AmenitiesPoliciesSection } from './components/AmenitiesPoliciesSection';
 import { BookingSection } from './components/BookingSection';
 import { ConciergeWidget } from './components/ConciergeWidget';
+import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -83,6 +84,7 @@ export default function App() {
         <AmenitiesPoliciesSection />
         <BookingSection selectedRoomId={selectedRoomId} onRoomChange={setSelectedRoomId} />
         <LocationSection />
+        <FaqSection />
       </main>
       <Footer />
       <MobileStickyBar />
